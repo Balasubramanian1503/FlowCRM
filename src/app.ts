@@ -1,0 +1,26 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { env } from './config/env';
+import authRoutes from './routes/auth.routes';
+import contactRoutes from './routes/contact.routes';
+import leadRoutes from './routes/lead.routes';
+import ticketRoutes from './routes/ticket.routes';
+import { authenticate } from './middleware/auth';
+import { errorHandler, notFound } from './middleware/error-handler';
+
+export const app = express();
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cors({ origin: env.CLIENT_ORIGIN.split(',').map(v => v.trim()), credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 200, standardHeaders: 'draft-8', legacyHeaders: false }));
+app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok', service: 'FlowCRM API' } }));
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/contacts', authenticate, contactRoutes);
+app.use('/api/v1/leads', authenticate, leadRoutes);
+app.use('/api/v1/tickets', authenticate, ticketRoutes);
+app.use(notFound);
+app.use(errorHandler);

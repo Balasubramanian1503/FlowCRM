@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum LeadSource {
+  WEBSITE
+  REFERRAL
+  SOCIAL_MEDIA
+  EMAIL
+  PHONE
+  OTHER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  contacts     Contact[]
+  leads        Lead[]
+  tickets      Ticket[]
+
+  @@map("users")
+}
+
+model Contact {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(120)
+  email     String?  @db.VarChar(255)
+  phone     String?  @db.VarChar(30)
+  company   String?  @db.VarChar(120)
+  jobTitle  String?  @map("job_title") @db.VarChar(120)
+  notes     String?  @db.Text
+  ownerId   String   @map("owner_id") @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  leads     Lead[]
+  tickets   Ticket[]
+
+  @@index([ownerId, createdAt])
+  @@index([ownerId, name])
+  @@map("contacts")
+}
+
+model Lead {
+  id          String     @id @default(uuid()) @db.Uuid
+  title       String     @db.VarChar(160)
+  description String?    @db.Text
+  status      LeadStatus @default(NEW)
+  source      LeadSource @default(OTHER)
+  value       Decimal?   @db.Decimal(12, 2)
+  contactId   String?    @map("contact_id") @db.Uuid
+  contact     Contact?   @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  ownerId     String     @map("owner_id") @db.Uuid
+  owner       User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  @@index([ownerId, status, createdAt])
+  @@index([ownerId, title])
+  @@map("leads")
+}
+
+model Ticket {
+  id          String         @id @default(uuid()) @db.Uuid
+  subject     String         @db.VarChar(180)
+  description String         @db.Text
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  category    String         @default("General") @db.VarChar(80)
+  customerId  String?        @map("customer_id") @db.Uuid
+  customer    Contact?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  ownerId     String         @map("owner_id") @db.Uuid
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  @@index([ownerId, status, createdAt])
+  @@index([ownerId, priority])
+  @@map("tickets")
+}
