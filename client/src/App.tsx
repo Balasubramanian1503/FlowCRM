@@ -8,7 +8,7 @@ import {
   Trash2, Phone, Building2, Mail, Eye
 } from 'lucide-react';
 
-const API = 'http://localhost:4000/api/v1';
+const API = const API = import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1';
 
 type Ticket = {
   id: string;
